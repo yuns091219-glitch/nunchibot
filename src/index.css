@@ -1,0 +1,93 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+/* Base style resets and customizations */
+body {
+  background-color: #fbf9f4;
+  color: #334155;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Animations helper */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom Scrollbar to match Warm Pastel Theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f3eee3;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e4dac5;
+  border-radius: 9999px;
+  border: 2px solid #f3eee3;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d5caa9;
+}
+
+/* Print specific rules for high visibility */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  
+  #app-header, 
+  #welcome-card, 
+  #language-selector-card, 
+  #upload-form, 
+  #samples-section, 
+  #tab-headers-row, 
+  #btn-tts, 
+  #btn-copy-translation, 
+  #btn-copy-advice, 
+  #todo-progressbar, 
+  #todo-complete-celebration, 
+  #result-sidebar, 
+  #app-footer-bar {
+    display: none !important;
+  }
+
+  #result-dashboard-wrapper, 
+  #result-main-card, 
+  #tab-contents-panel {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #content-translation, 
+  #content-advice, 
+  #content-todo {
+    display: block !important;
+    page-break-after: always;
+  }
+}

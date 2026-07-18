@@ -1,0 +1,39 @@
+{
+  "short_name": "눈치봇",
+  "name": "눈치봇 - 다문화 가정 알림장 비서",
+  "description": "다문화 가정을 위해 한국 학교 가정통신문 뒤에 숨겨진 한국 학교의 문화적 맥락(눈치)을 분석하고 번역해주는 따뜻한 AI 비서 서비스",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#fffbeb",
+  "theme_color": "#f59e0b",
+  "display": "standalone",
+  "orientation": "portrait",
+  "categories": ["education", "utilities"],
+  "shortcuts": [
+    {
+      "name": "새 알림장 번역",
+      "short_name": "번역하기",
+      "description": "새로운 가정통신문을 즉시 올리고 눈치 분석을 시작합니다.",
+      "url": "/"
+    }
+  ]
+}
