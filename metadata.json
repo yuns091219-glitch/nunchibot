@@ -1,6 +1,6 @@
 {
   "name": "눈치봇",
   "description": "다문화 가정을 위한 학교 알림장 및 가정통신문 맥락(눈치) 분석 및 번역 서비스",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

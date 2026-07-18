@@ -84,8 +84,8 @@ export default function App() {
       <header className="bg-white/80 backdrop-blur-md border-b border-amber-100 py-4 px-4 sticky top-0 z-30 shadow-xs" id="app-header">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-white text-xl shadow-md shadow-amber-500/10" id="app-logo">
-              🤖
+            <div className="w-10 h-10 rounded-xl overflow-hidden shadow-md shadow-amber-500/10 flex items-center justify-center bg-amber-500" id="app-logo">
+              <img src="/icon.svg" alt="눈치봇 로고" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
             </div>
             <div>
               <h1 className="text-base font-extrabold text-slate-800 flex items-center gap-1.5 leading-none">
@@ -156,7 +156,9 @@ export default function App() {
           <div className="bg-white border border-amber-100 rounded-3xl p-12 text-center flex flex-col items-center justify-center min-h-[400px] space-y-6 animate-pulse relative z-10 shadow-sm" id="loading-container">
             <div className="relative">
               <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-              <div className="absolute inset-0 flex items-center justify-center text-2xl">🤖</div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <img src="/icon.svg" alt="눈치봇 로고" className="w-8 h-8 rounded-lg" referrerPolicy="no-referrer" />
+              </div>
             </div>
             <div className="space-y-2">
               <h3 className="text-lg font-bold text-slate-800 flex items-center justify-center gap-1.5">

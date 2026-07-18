@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { SAMPLE_ANNOUNCEMENTS } from "../data";
 import { SampleAnnouncement } from "../types";
-import { Upload, FileText, Image as ImageIcon, Sparkles, X, ChevronRight } from "lucide-react";
+import { Upload, FileText, Image as ImageIcon, Sparkles, X, ChevronRight, Camera, RefreshCw, Check } from "lucide-react";
 
 interface UploadSectionProps {
   inputText: string;
@@ -22,6 +22,156 @@ export default function UploadSection({
 }: UploadSectionProps) {
   const [isDragActive, setIsDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<"user" | "environment">("environment");
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
+
+  const startCamera = async () => {
+    setCameraError(null);
+    setCapturedImage(null);
+    setIsCameraActive(true);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "environment",
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      });
+      setCameraStream(stream);
+      streamRef.current = stream;
+      setFacingMode("environment");
+      
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 100);
+    } catch (err: any) {
+      console.error("Back camera failed, trying default camera:", err);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+        setCameraStream(stream);
+        streamRef.current = stream;
+        setFacingMode("user");
+        setTimeout(() => {
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        }, 100);
+      } catch (fallbackErr) {
+        console.error("Camera access error:", fallbackErr);
+        setCameraError(
+          "카메라에 연결할 수 없습니다. 카메라 권한을 허용했는지 확인해 주세요."
+        );
+      }
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((track) => track.stop());
+      setCameraStream(null);
+    }
+    setIsCameraActive(false);
+    setCapturedImage(null);
+  };
+
+  const toggleFacingMode = async () => {
+    const newMode = facingMode === "user" ? "environment" : "user";
+    setFacingMode(newMode);
+    setCameraError(null);
+
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((track) => track.stop());
+      setCameraStream(null);
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: newMode,
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      });
+      setCameraStream(stream);
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err) {
+      console.error("Failed to switch camera:", err);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+        setCameraStream(stream);
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (fallbackErr) {
+        setCameraError("카메라 전환에 실패했습니다.");
+      }
+    }
+  };
+
+  const capturePhoto = () => {
+    if (videoRef.current) {
+      const video = videoRef.current;
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        if (facingMode === "user") {
+          ctx.translate(canvas.width, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+        setCapturedImage(dataUrl);
+      }
+    }
+  };
+
+  const handleUsePhoto = () => {
+    if (capturedImage) {
+      setImageFile(capturedImage);
+      stopCamera();
+    }
+  };
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -140,18 +290,32 @@ export default function UploadSection({
                     가정통신문 사진 올리기
                   </p>
                   <p className="text-xs text-slate-400 mt-1.5 max-w-[200px] mx-auto">
-                    여기를 터치해서 사진을 선택하거나 이미지 파일을 끌어다 놓으세요.
+                    아래 버튼을 눌러 사진을 선택하거나 직접 카메라로 촬영해 보세요. 이미지 파일을 끌어다 놓으셔도 됩니다.
                   </p>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
-                    className="mt-4 w-full sm:w-auto px-5 py-3 bg-white hover:bg-amber-50 active:bg-amber-100 border border-amber-200 text-xs font-extrabold text-slate-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center"
-                  >
-                    사진 선택하기
-                  </button>
+                  <div className="mt-4 flex flex-col sm:flex-row gap-2 w-full justify-center px-4 max-w-sm">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="flex-1 px-4 py-3 bg-white hover:bg-amber-50 active:bg-amber-100 border border-amber-200 text-xs font-extrabold text-slate-700 rounded-xl shadow-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5"
+                    >
+                      <ImageIcon className="w-4 h-4 text-amber-500" />
+                      앨범에서 선택
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startCamera();
+                      }}
+                      className="flex-1 px-4 py-3 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-xs font-extrabold text-white rounded-xl shadow-xs transition-all cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5"
+                    >
+                      <Camera className="w-4 h-4" />
+                      카메라로 촬영
+                    </button>
+                  </div>
                 </div>
               )}
  
@@ -264,6 +428,146 @@ export default function UploadSection({
           </div>
         </div>
       </div>
+
+      {/* Camera Capture Modal Overlay */}
+      {isCameraActive && (
+        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center z-50 p-4" id="camera-modal">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <span className="text-lg">📸</span> 앱 내 카메라 촬영
+                </h3>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  가정통신문을 네모 박스 안에 맞춰서 흔들리지 않게 찍어주세요.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-full transition-colors cursor-pointer"
+                title="카메라 닫기"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Video / Snapshot Frame */}
+            <div className="relative flex-1 bg-black flex items-center justify-center min-h-[300px] overflow-hidden">
+              {cameraError ? (
+                <div className="text-center p-6 max-w-xs text-rose-400">
+                  <p className="text-sm font-bold mb-3">{cameraError}</p>
+                  <p className="text-xs text-slate-400">
+                    브라우저 주소창 왼쪽에 있는 자물쇠 아이콘을 눌러 카메라 권한을 허용해 주시거나, '앨범에서 선택' 기능을 이용해 주세요.
+                  </p>
+                </div>
+              ) : capturedImage ? (
+                // Captured Image Review
+                <img
+                  src={capturedImage}
+                  alt="Captured document preview"
+                  className="w-full h-full object-contain"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                // Live Camera Stream
+                <div className="relative w-full h-full flex items-center justify-center">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className={`w-full h-full object-cover max-h-[60vh] ${
+                      facingMode === "user" ? "scale-x-[-1]" : ""
+                    }`}
+                  />
+                  {/* Guideline Overlay Frame */}
+                  <div className="absolute inset-8 border-2 border-dashed border-white/40 pointer-events-none rounded-xl flex items-center justify-center">
+                    <div className="absolute inset-0 bg-black/20 pointer-events-none" />
+                    <span className="text-[10px] font-bold text-white/70 bg-black/60 px-2.5 py-1 rounded-full backdrop-blur-xs">
+                      여기에 문서 맞추기
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Controls Footer */}
+            <div className="p-5 bg-slate-950 border-t border-slate-900 flex flex-col gap-4">
+              {!cameraError && (
+                <div className="flex items-center justify-center gap-6">
+                  {capturedImage ? (
+                    // Captured image controls
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setCapturedImage(null)}
+                        className="px-5 py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold rounded-xl transition-all cursor-pointer min-h-[44px] flex items-center gap-1.5"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        다시 찍기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleUsePhoto}
+                        className="px-5 py-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold rounded-xl shadow-md shadow-amber-500/10 transition-all cursor-pointer min-h-[44px] flex items-center gap-1.5"
+                      >
+                        <Check className="w-4 h-4" />
+                        이 사진 사용하기
+                      </button>
+                    </>
+                  ) : (
+                    // Live capturing controls
+                    <>
+                      <button
+                        type="button"
+                        onClick={stopCamera}
+                        className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition-colors cursor-pointer min-h-[40px]"
+                      >
+                        취소
+                      </button>
+
+                      {/* Shutter Button */}
+                      <button
+                        type="button"
+                        onClick={capturePhoto}
+                        disabled={!cameraStream}
+                        className="w-16 h-16 bg-white active:scale-95 border-4 border-slate-700 rounded-full flex items-center justify-center shadow-lg transition-all cursor-pointer disabled:bg-slate-600 disabled:cursor-not-allowed"
+                        title="사진 찍기"
+                      >
+                        <div className="w-12 h-12 bg-white rounded-full border border-slate-200" />
+                      </button>
+
+                      {/* Switch Camera Button */}
+                      <button
+                        type="button"
+                        onClick={toggleFacingMode}
+                        className="p-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-full transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+                        title="전면/후면 카메라 전환"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {cameraError && (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={stopCamera}
+                    className="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer min-h-[40px]"
+                  >
+                    확인
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
